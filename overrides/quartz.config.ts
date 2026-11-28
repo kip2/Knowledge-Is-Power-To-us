@@ -3,6 +3,8 @@ import * as Plugin from "./quartz/plugins"
 // 自作プラグイン。実体は overrides/plugins/ にあり、bootstrap.sh が
 // quartz/plugins/custom/ へコピーする。
 import { LinkCard } from "./quartz/plugins/custom/linkCard"
+// OGP 画像のレイアウト（ターミナル風の背景＋記事画像のポラロイド）。実体は overrides/plugins/
+import { terminalPolaroidImage } from "./quartz/plugins/custom/ogTerminalPolaroid"
 import { readFileSync, existsSync } from "fs"
 import { dirname, join } from "path"
 import { fileURLToPath } from "url"
@@ -170,7 +172,8 @@ const config: QuartzConfig = {
       Plugin.Static(),
       Plugin.Favicon(),
       Plugin.NotFoundPage(),
-      Plugin.CustomOgImages(),
+      // 記事の frontmatter に ogPhoto: があれば、その画像をポラロイド風に重ねる
+      Plugin.CustomOgImages({ imageStructure: terminalPolaroidImage }),
     ],
   },
 }
