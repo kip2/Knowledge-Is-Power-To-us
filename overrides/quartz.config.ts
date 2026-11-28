@@ -143,6 +143,8 @@ const config: QuartzConfig = {
       }),
       Plugin.ObsidianFlavoredMarkdown({ enableInHtmlEmbed: false }),
       Plugin.GitHubFlavoredMarkdown(),
+      // 1 回の改行もそのまま改行として表示する（Obsidian と同じ見た目にする）
+      Plugin.HardLineBreaks(),
       Plugin.TableOfContents(),
       // 単独行に貼られた外部 URL を OGP カードに変換する（自作）
       LinkCard(),

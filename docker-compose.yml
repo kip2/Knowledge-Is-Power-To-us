@@ -41,6 +41,10 @@ x-base: &base
     # サイト設定（未設定時はそれぞれフォールバック）
     QUARTZ_BASE_URL: ${QUARTZ_BASE_URL:-localhost:8080}
     QUARTZ_PAGE_TITLE: ${QUARTZ_PAGE_TITLE:-Notes}
+    # Windows（Docker Desktop）ではファイル変更の通知がコンテナに届かず、
+    # preview のホットリロードが効かない。.env で CHOKIDAR_USEPOLLING=true にすると
+    # chokidar がポーリングで変更を検知する（Linux / macOS では未設定のままでよい）
+    CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-}
     # bootstrap.sh の対話プロンプトをスキップ
     CI: "true"
 
@@ -60,6 +64,9 @@ services:
     # .env で PREVIEW_PORT=8090 のように変更する（コンテナ側は 8080 固定）
     ports:
       - "${PREVIEW_PORT:-8080}:8080"
+      # ホットリロードの通知（WebSocket）。ブラウザは localhost:3001 に直接つなぐので、
+      # これを公開しないと再ビルドしてもブラウザが自動で再読み込みされない
+      - "3001:3001"
     command:
       - bash
       - -c
