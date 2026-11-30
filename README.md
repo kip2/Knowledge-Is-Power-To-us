@@ -86,6 +86,18 @@ Quartz v4 本体にこの機能は無いため、[overrides/plugins/linkCard.ts]
 | `.obsidian/`, `.trash/` | Obsidian の内部データ |
 | `private/`, `templates/` | 非公開ノート・テンプレート |
 
+### 見た目を変えたときのテスト
+
+記事を書くだけなら不要です。レイアウトやスタイル（`overrides/`）を変えたときは、
+[tests/e2e/](tests/e2e/README.md) の E2E テストで PC・スマホの表示やメニュー操作が壊れていないか確認できます。
+`overrides/` などを変更した PR では GitHub Actions でも自動で実行されます。
+
+```bash
+cd tests/e2e && npm ci && npx playwright install chromium
+npm test                 # PC 幅・スマホ幅の動作確認
+npm run test:visual      # 見た目のスクリーンショット比較（ローカルのみ）
+```
+
 初回構築の手順は [documents/SETUP.md](documents/SETUP.md)、ディレクトリ構成は [documents/STRUCTURE.md](documents/STRUCTURE.md) を参照。
 
 ## License

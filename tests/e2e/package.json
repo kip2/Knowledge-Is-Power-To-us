@@ -1,0 +1,16 @@
+{
+  "name": "knowledge-is-power-e2e",
+  "private": true,
+  "description": "E2E / 見た目のテスト。サイト本体（ルートの package.json は Quartz 由来）とは依存を分けている。",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:content": "playwright test --project=content",
+    "test:visual": "playwright test --project=visual",
+    "test:visual:update": "playwright test --project=visual --update-snapshots=all",
+    "report": "playwright show-report .output/report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
