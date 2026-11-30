@@ -113,3 +113,29 @@ a.og-card {
     height: 160px;
   }
 }
+
+// ── モバイルの目次（Explorer）のフォルダ開閉ボタン ───────────────
+// 既定の開閉アイコン（>）は 12px しかなく、スマホでは押しづらい上に
+// すぐ横のフォルダ名リンクを誤タップしやすい。
+// モバイルではアイコンを大きくし、余白込みで約 44px のタップ領域を確保する。
+// さらにボタンらしい背景を付け、リンクとの間を空けて押し分けやすくする。
+@media all and #{$mobile} {
+  .explorer .folder-container {
+    min-height: 44px;
+  }
+
+  .explorer .folder-icon {
+    box-sizing: content-box;
+    width: 18px;
+    height: 18px;
+    padding: 12px;
+    margin-right: 10px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--lightgray) 45%, transparent);
+    -webkit-tap-highlight-color: transparent;
+
+    &:active {
+      background-color: var(--lightgray);
+    }
+  }
+}
