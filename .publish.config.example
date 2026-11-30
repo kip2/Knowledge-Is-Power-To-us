@@ -13,12 +13,6 @@
 # - ネストや配列は非対応
 
 
-# ── 必須 ──────────────────────────────────────────────────────
-
-# 公開対象 Vault の publish/ フォルダ（絶対パス推奨、~ も使用可）
-vault_publish_dir: /home/User/Documents/main_vault/publish
-
-
 # ── サイト設定（任意・ローカルビルド用） ──────────────────────
 #
 # サイトタイトルと baseUrl をここに書くと、ローカルビルド時に反映される。
@@ -30,9 +24,3 @@ vault_publish_dir: /home/User/Documents/main_vault/publish
 
 # page_title: "Notes"
 # base_url: USERNAME.github.io/REPO_NAME
-
-
-# ── 任意（将来追加予定） ──────────────────────────────────────
-
-# preview_port: 8080
-# extra_excludes: "*.draft.md"

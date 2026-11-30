@@ -195,8 +195,7 @@ echo "✅ bootstrap complete (quartz: $QUARTZ_VERSION)"
 if (( CI_MODE == 0 )); then
     echo
     echo "次にやること:"
-    echo "  1. .publish.config を編集（cp .publish.config.example .publish.config）"
-    echo "  2. npm ci  または  npm install"
-    echo "  3. ./sync.sh"
-    echo "  4. npx quartz build --serve  # http://localhost:8080"
+    echo "  1. npm ci  または  npm install"
+    echo "  2. npx quartz build --serve  # http://localhost:8080"
+    echo "  3. content/ に記事を書く（_ で始まる .md は下書きとして公開されない）"
 fi
