@@ -184,6 +184,15 @@ apply_patch \
     "quartz/components/Head.tsx" \
     '<meta name="og:site_name"' \
     '<meta property="og:site_name"'
+# Static エミッターは quartz/static/ を .gitignore を尊重する glob で集めるため、
+# このリポジトリの .gitignore にある `quartz/` 行で中身が丸ごと除外され、
+# ファビコン（static/icon.png）などが出力されず 404 になっていた。
+# static.ts の glob だけ .gitignore を見ないものに差し替える（記事の収集には影響させない）
+apply_patch \
+    "static.ts: quartz/static/ を .gitignore で除外しない" \
+    "quartz/plugins/emitters/static.ts" \
+    'import { glob } from "../../util/glob"' \
+    'import { globby } from "globby"; const glob = async (pattern: string, cwd: string, ignore: string[]) => (await globby(pattern, { cwd, ignore })) as FilePath[]'
 
 # content/ が空でも残るように .gitkeep を入れておく
 mkdir -p content
