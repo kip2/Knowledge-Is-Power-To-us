@@ -3,19 +3,13 @@
 # Node.js などをホストに入れずに Quartz サイトをビルド/プレビューする。
 #
 # 使い方:
-#   1. リポジトリ直下に `.env` を作成し VAULT_PUBLISH_DIR を記入
-#      （未作成のままでも起動可能。サイトに「.env 未設定」警告が表示される）
+#   1. （任意）リポジトリ直下に `.env` を作成し、ポートや UID/GID を設定
 #   2. docker compose up preview            # http://localhost:8080
 #   3. docker compose run --rm build        # public/ への静的ビルドのみ
 #   4. docker compose run --rm shell        # コンテナ内 bash で個別操作
 #
-# preview と build で参照するディレクトリが異なる点に注意:
-#   - preview: Vault の publish/ を直接 serve する（同期を挟まない）
-#              → Obsidian で保存した瞬間にブラウザへ反映される
-#   - build:   sync.sh で content/ に同期してからビルドする
-#              → 実際に GitHub Pages へ公開されるのはこちらの経路
-# 両者の対象ファイル集合を揃えるため、sync.sh の rsync 除外と
-# quartz.config.ts の ignorePatterns は対応させてある。片方だけ変更しないこと。
+# 記事の実体はこのリポジトリの content/。preview も build も content/ を読む。
+# 公開されるのは main にマージされた content/（GitHub Actions がビルドする）。
 #
 # 共通設定は YAML アンカーで定義し、各サービスに継承する。
 
@@ -28,16 +22,7 @@ x-base: &base
   volumes:
     # プロジェクト全体（quartz/ や node_modules/ もここに生まれる）
     - .:/app
-    # ホスト側 Vault の publish/ を read-only でマウント。
-    # VAULT_PUBLISH_DIR 未設定時は ./.no-vault-stub（空ディレクトリ）にフォールバック。
-    # この場合 sync.sh は同期をスキップし、コンテナ内でサイトに警告バナーを表示する。
-    - "${VAULT_PUBLISH_DIR:-./.no-vault-stub}:/vault-publish:ro"
   environment:
-    # コンテナ内では sync.sh がここを source として使う
-    VAULT_PUBLISH_DIR: /vault-publish
-    # ホスト側 .env で VAULT_PUBLISH_DIR が指定されていたかを sync.sh に伝える
-    # （未指定なら空文字、指定されていればそのパス）
-    HOST_VAULT_PUBLISH_DIR: "${VAULT_PUBLISH_DIR:-}"
     # サイト設定（未設定時はそれぞれフォールバック）
     QUARTZ_BASE_URL: ${QUARTZ_BASE_URL:-localhost:8080}
     QUARTZ_PAGE_TITLE: ${QUARTZ_PAGE_TITLE:-Notes}
@@ -51,13 +36,8 @@ x-base: &base
 services:
   # ローカルプレビュー (http://localhost:8080)
   #
-  # quartz build --serve は `-d` に渡したディレクトリを chokidar で監視するので、
-  # Vault の publish/ をそのまま渡せば Obsidian で保存した瞬間にリビルドされ、
-  # ブラウザも自動リロードされる。content/ への同期は挟まない。
-  #
-  # ただし .env 未設定時は /vault-publish が空スタブ (./.no-vault-stub) なので、
-  # 従来どおり sync.sh → content/ の経路にフォールバックする。
-  # （content/ のサンプルページと「.env 未設定」警告バナーを表示するため）
+  # quartz build --serve は content/ を chokidar で監視するので、
+  # 記事を保存した瞬間にリビルドされ、ブラウザも自動リロードされる。
   preview:
     <<: *base
     # ホスト側の 8080 が他サービスに埋まっている場合は
@@ -74,18 +54,7 @@ services:
         set -euo pipefail
         ./bootstrap.sh --ci
         [ -d node_modules ] || npm ci
-        if [ -n "$$(find /vault-publish -type f -name '*.md' -print -quit 2>/dev/null)" ]; then
-            echo "👀 watching vault directly: /vault-publish"
-            echo "   Obsidian で保存すると自動でリロードされます"
-            echo
-            exec npx quartz build --serve -d /vault-publish --port 8080
-        else
-            echo "⚠️  /vault-publish に .md がありません (.env 未設定?)"
-            echo "   content/ のサンプルを表示します"
-            echo
-            ./sync.sh
-            exec npx quartz build --serve --port 8080
-        fi
+        exec npx quartz build --serve --port 8080
 
   # 静的ビルドのみ (public/ を更新)
   build:
@@ -97,7 +66,6 @@ services:
         set -euo pipefail
         ./bootstrap.sh --ci
         [ -d node_modules ] || npm ci
-        ./sync.sh
         npx quartz build
 
   # 個別作業用の対話シェル

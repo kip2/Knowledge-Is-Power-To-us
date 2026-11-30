@@ -1,6 +1,6 @@
 # STRUCTURE — リポジトリ構成と運用方針
 
-このリポジトリは Quartz v4 の枠組みを取り込んで個人の Obsidian Vault を公開するサイトの実装。本ドキュメントは「なぜこのファイルがあるのか/ないのか」「何を消したか」「ライセンス・ブランチの方針」を記録する。
+このリポジトリは Quartz v4 の枠組みを取り込んで、`content/` に書いた記事を公開するサイトの実装。本ドキュメントは「なぜこのファイルがあるのか/ないのか」「何を消したか」「ライセンス・ブランチの方針」を記録する。
 
 ## 1. ディレクトリ構成
 
@@ -8,8 +8,7 @@
 <your-repo>/
 ├── [git で追跡される]
 │   ├── .github/workflows/deploy.yml    ← GitHub Actions: main push で Pages デプロイ
-│   ├── content/                        ← Quartz が読むサイトソース (sync.sh で埋める)
-│   │   └── .gitkeep
+│   ├── content/                        ← 記事の実体。ここに直接書く
 │   ├── overrides/                      ← Quartz 標準ファイルを差し替えるための保管庫
 │   │   ├── deploy.yml
 │   │   ├── quartz.config.ts
@@ -25,10 +24,9 @@
 │   ├── LICENSE                         ← テンプレ同梱のプレースホルダ（利用者が必ず編集）
 │   ├── LICENSE-Quartz.txt              ← Quartz MIT License (再配布の courtesy)
 │   ├── bootstrap.sh                    ← Quartz 取得・overrides 適用
-│   ├── sync.sh                         ← Vault publish/ → content/ 同期
 │   ├── quartz.version                  ← 取得する Quartz のタグ/コミット
 │   ├── .publish.config.example         ← .publish.config のテンプレ
-│   ├── Dockerfile                      ← Node 22 + git + rsync の最小イメージ
+│   ├── Dockerfile                      ← Node 22 + git の最小イメージ
 │   ├── docker-compose.yml              ← preview/build/shell サービス定義
 │   ├── .dockerignore                   ← docker build 用の除外パターン
 │   ├── .env.example                    ← Docker 用環境変数のテンプレ
@@ -49,16 +47,16 @@
     ├── tsconfig.json                   ← Quartz upstream の TS ビルド設定
     ├── .prettierrc / .prettierignore   ← Quartz upstream のフォーマッタ設定
     ├── .publish.config                 ← マシン依存設定（個人情報含む）
-    └── .env                            ← Docker 用の VAULT_PUBLISH_DIR 等
+    └── .env                            ← Docker 用のポート・UID/GID 等
 ```
 
 ### Docker 関連ファイルの役割
 
 | ファイル | 役割 |
 |---|---|
-| `Dockerfile` | Node 22 + git + rsync + bash を含む実行環境イメージ |
+| `Dockerfile` | Node 22 + git + bash を含む実行環境イメージ |
 | `docker-compose.yml` | 3サービス（`preview` 8080公開 / `build` 静的ビルドのみ / `shell` 対話シェル）を定義 |
-| `.env.example` | `VAULT_PUBLISH_DIR` ほか環境変数のテンプレ。`.env` にコピーして編集 |
+| `.env.example` | ポート・UID/GID などの環境変数のテンプレ。`.env` にコピーして編集（任意） |
 | `.dockerignore` | `docker build` を直接実行する場合の除外設定 |
 
 ## 2. 削除した Quartz 由来ファイル
@@ -158,13 +156,13 @@ Quartz エンジン本体（`quartz/`、32MB / 171 ファイル）はベンダ�
 
 `quartz/` および Quartz 由来のコード一式は **MIT License**（`LICENSE-Quartz.txt`、原著作権者: jackyzha0, 2021）で配布されている。MIT は再配布時の著作権表示保持を義務付けるため、このファイルは削除しない。
 
-テンプレ由来の自作コード（`bootstrap.sh`, `sync.sh`, `overrides/`, `.publish.config.example` 等）も MIT License で提供する。利用者が追加で書いたスクリプトについても、特に明記しない限り MIT を引き継ぐ前提（変更したい場合は `LICENSE` の Code License セクションを書き換える）。
+テンプレ由来の自作コード（`bootstrap.sh`, `overrides/`, `.publish.config.example` 等）も MIT License で提供する。利用者が追加で書いたスクリプトについても、特に明記しない限り MIT を引き継ぐ前提（変更したい場合は `LICENSE` の Code License セクションを書き換える）。
 
 ## 5. ブランチ運用
 
-- **`main`**: 唯一のブランチ。push されると GitHub Actions が走り Pages にデプロイされる
-- `master` などの他ブランチは使わない
-- `.github/workflows/deploy.yml` の trigger は `main` のみ
+- **`main`**: 公開用のブランチ。更新されると GitHub Actions が走り Pages にデプロイされる
+- 記事や設定の変更は、`main` から作業ブランチ（ワークツリー）を作って行い、PR で `main` にマージする
+- `.github/workflows/deploy.yml` の trigger は `main` のみ。作業ブランチへの push ではデプロイされない
 
 ブランチ命名は GitHub の現行デフォルトに合わせて `main` を採用（旧称 `master` は廃止）。
 
@@ -176,7 +174,6 @@ GitHub ユーザー名・リポジトリ名・サイトタイトルは `quartz.c
 |---|---|---|
 | baseUrl | `.publish.config` の `base_url`、または env `QUARTZ_BASE_URL` | `${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}` から自動派生 |
 | pageTitle | `.publish.config` の `page_title`、または env `QUARTZ_PAGE_TITLE` | repo variable `vars.QUARTZ_PAGE_TITLE`、未設定時はリポジトリ名 |
-| Vault 同期元 | `.publish.config` の `vault_publish_dir`、または env `VAULT_PUBLISH_DIR` | （CI では不使用、`content/` に同期済みの内容をビルド） |
 
 `.publish.config` は `.gitignore` 済みでリポジトリには commit されない。CI は GitHub のコンテキストから自動派生するため repository secret も不要。
 
@@ -188,41 +185,33 @@ Node 22 やその他ツールをホストに入れたくない利用者向けに
 
 | サービス | 役割 | 使い方 |
 |---|---|---|
-| `preview` | **Vault を直接** serve するホットリロード付きプレビュー (既定 port 8080、`.env` の `PREVIEW_PORT` で変更可) | `docker compose up preview` |
-| `build` | `sync.sh` で `content/` に同期してから静的ビルド (`public/` 生成) | `docker compose run --rm build` |
+| `preview` | `content/` を serve するホットリロード付きプレビュー (既定 port 8080、`.env` の `PREVIEW_PORT` で変更可) | `docker compose up preview` |
+| `build` | `content/` を静的ビルド (`public/` 生成) | `docker compose run --rm build` |
 | `shell` | コンテナ内 bash で個別作業 | `docker compose run --rm shell` |
 
-`preview` と `build` で読むディレクトリが違う点に注意。
-
-```
-preview:  Vault publish/ ──────────────────────────→ quartz --serve
-build/CI: Vault publish/ ──[sync.sh]──→ content/ ──→ quartz build → GitHub Pages
-```
-
-`preview` が `content/` を経由しないのは、Quartz の `build --serve` が `-d` で渡したディレクトリを chokidar で監視するため。Vault をそのまま渡せば、Obsidian で保存した瞬間にリビルドされる。代わりに `sync.sh` の `rsync --exclude` が効かなくなるので、同等の除外を `overrides/quartz.config.ts` の `ignorePatterns` 側で再現している（**除外を変更するときは両方を更新すること**）。
+`preview` も `build` も `content/` を読む。公開しないファイル（`_` で始まる下書きなど）は `overrides/quartz.config.ts` の `ignorePatterns` で外している。
 
 ### 設計判断
 
 - **bind mount で `.:/app` をマウント**: ホスト側で編集した変更が即反映される。`quartz/` `node_modules/` `public/` もホスト側に出現するためキャッシュが効く
-- **Vault は readonly マウント**: `${VAULT_PUBLISH_DIR}:/vault-publish:ro`。コンテナから Vault を破壊することはない
-- **ベースイメージは公式 `node:22-bookworm-slim`**: bootstrap.sh / sync.sh / quartz が必要とする git・rsync・bash のみ追加
+- **ベースイメージは公式 `node:22-bookworm-slim`**: bootstrap.sh / quartz が必要とする git・bash のみ追加
 - **`USER_ID` / `GROUP_ID` を `.env` で指定可**: Linux で生成ファイルが root 所有になるのを避ける
 - **CI とは別系統**: GitHub Actions は Docker を使わず ubuntu-22.04 ランナー直接で動かす（より速い）
 
 ### Docker と native の関係
 
-両者は同じ `bootstrap.sh` `sync.sh` `package.json` `quartz.version` を使う。Docker はこれらを Node 22 入りコンテナで実行するラッパに過ぎないため、**どちらで動かしてもサイトの出力は同一**になる。
+両者は同じ `bootstrap.sh` `package.json` `quartz.version` を使う。Docker はこれらを Node 22 入りコンテナで実行するラッパに過ぎないため、**どちらで動かしてもサイトの出力は同一**になる。
 
 ## 7. デプロイ動線
 
 ```
-Vault publish/ で編集
+作業ブランチ（ワークツリー）の content/ で編集
       │
       ▼
-./sync.sh                ← rsync で content/ にコピー
+git commit + git push    ← 作業ブランチへ
       │
       ▼
-git commit + git push    ← main ブランチへ
+PR を main にマージ
       │
       ▼
 GitHub Actions
@@ -241,8 +230,7 @@ GitHub Pages (https://YOUR_USER.github.io/YOUR_REPO/)
 - **Quartz をアップデートしたい**: `quartz.version` を書き換え → `./bootstrap.sh --force` → `npm install` → 動作確認 → commit
 - **コンテンツライセンスを設定/変えたい**: `LICENSE` の「Content License」セクションを書き換え（テンプレ初回利用時の必須作業でもある）。`LICENSE-Quartz.txt` には触らない
 - **CI で動かす Node バージョンを変えたい**: `.github/workflows/deploy.yml` の `node-version` と `.node-version` を揃えて変更
-- **新しい Vault に切り替えたい**: `.publish.config` の `vault_publish_dir` を変更
 - **個人情報をリポジトリ secret に出したくない**: 既にそうなっている。`.publish.config` 経由でローカルだけに残る
-- **このリポジトリを別マシンで clone した**: `./bootstrap.sh` → `npm ci` → `cp .publish.config.example .publish.config` → 編集 → `./sync.sh`
-- **Docker で動かしたい**: `cp .env.example .env` → `VAULT_PUBLISH_DIR` を編集 → `docker compose up preview`
+- **このリポジトリを別マシンで clone した**: `./bootstrap.sh` → `npm ci` →（任意で `cp .publish.config.example .publish.config` → 編集）
+- **Docker で動かしたい**: `docker compose up preview`（ポートや UID/GID を変えるなら `cp .env.example .env` → 編集）
 - **Docker と native を切り替えたい**: 両者は同じ設定ファイル群を共有しているので、自由に行き来可能。`.env` (Docker) と `.publish.config` (native) はどちらか片方でも、両方併存でも動く

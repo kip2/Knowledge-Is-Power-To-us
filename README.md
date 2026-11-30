@@ -14,21 +14,29 @@
 
 ## 仕組み
 
-Obsidianで編集した記事をそのまま公開できるように構築しています。
+記事は Markdown で書き、GitHub の PR でマージすると公開されるように構築しています。
 
-- **編集**: Obsidian Vault（ローカル）で普段通り書く
-- **公開対象**: Vault の `publish/` 配下のみ。残りの私的ノートはローカルにとどまる
+- **記事の置き場**: このリポジトリの `content/`
+- **書き方**: 記事ごとにブランチ（ワークツリー）を作って `content/` に書き、PR を出す
 - **静的サイト生成**: [Quartz v4](https://quartz.jzhao.xyz/)
 - **ホスティング**: GitHub Pages
-- **デプロイ**: GitHub Actions（`main` ブランチへの push をトリガー、1〜3 分で反映）
+- **デプロイ**: GitHub Actions（`main` ブランチへのマージをトリガー、1〜3 分で反映）
 
-詳細は以下のテンプレートリポジトリを参照。
+元にしたテンプレートリポジトリはこちら（テンプレートは Obsidian Vault の `publish/` を同期する方式で、このサイトはそこから変更しています）。
 
 [サイト作成テンプレートリポジトリ](https://github.com/kip2/publish-site-template/tree/main)
 
 ## 使い方
 
-記事の実体は Vault の `publish/` 配下にあります。`content/` は同期先なので直接編集しないでください（`rsync --delete` で消えます）。
+### 記事を書く
+
+1. `main` から記事用のブランチ（ワークツリー）を作る
+2. `content/` の下に記事を書く。画像は記事と同じフォルダの `images/` に置く
+3. 書きかけのあいだは、ファイル名を `_` で始めておく（`_foo.md` は公開されない）
+4. 公開してよくなったら `_` を外してコミットし、PR を出す
+5. PR を `main` にマージすると、GitHub Actions が走り 1〜3 分でサイトに反映される
+
+日付は frontmatter に `created` / `modified` を書いておくと確実です。
 
 ### ローカルで確認する
 
@@ -37,7 +45,7 @@ docker compose up preview
 # → http://localhost:8080
 ```
 
-Vault の `publish/` を直接 serve するので、**Obsidian で保存すればブラウザが自動リロードされます。** 同期コマンドを手で叩く必要はありません。止めるときは `Ctrl+C`、コンテナを片付けるなら `docker compose down`。
+`content/` を監視しているので、**記事を保存すればブラウザが自動リロードされます。** 止めるときは `Ctrl+C`、コンテナを片付けるなら `docker compose down`。
 
 ホスト側の 8080 が他のアプリに使われている場合は `.env` でポートを変更します。
 
@@ -51,23 +59,6 @@ QUARTZ_BASE_URL=localhost:8090
 ```bash
 docker compose run --rm build
 ```
-
-### 公開する
-
-```bash
-./do-push.sh "update: 記事タイトル"
-```
-
-`sync.sh` による同期 → `git add content` → commit → push までを一括で実行します。push 後 GitHub Actions が走り、1〜3 分でサイトに反映されます。`content/` に差分が無ければ commit はスキップされます。
-
-同期だけ先に済ませて差分を確認したいときは以下。
-
-```bash
-./do-sync.sh
-git diff --stat content
-```
-
-`do-sync.sh` / `do-push.sh` は Docker とネイティブ実行を自動判定します。強制したい場合は `--docker` / `--native` を付けてください。
 
 ### 外部リンクを OGP カードにする
 
@@ -86,12 +77,12 @@ Quartz v4 本体にこの機能は無いため、[overrides/plugins/linkCard.ts]
 
 ### 公開されないもの
 
-`publish/` 配下に置いても、以下はプレビューにも公開物にも出ません。
+`content/` に置いても、以下はプレビューにも公開物にも出ません（`overrides/quartz.config.ts` の `ignorePatterns`）。
 
 | 対象 | 用途 |
 |---|---|
 | `_` で始まる `.md` | 下書き（`_foo.md` のままなら公開されない） |
-| `README.md` | Vault 側の説明書き |
+| `README.md` | 説明書き |
 | `.obsidian/`, `.trash/` | Obsidian の内部データ |
 | `private/`, `templates/` | 非公開ノート・テンプレート |
 
@@ -104,7 +95,7 @@ Quartz v4 本体にこの機能は無いため、[overrides/plugins/linkCard.ts]
 | 対象 | ライセンス | ファイル |
 |---|---|---|
 | `content/` 配下のコンテンツ（記事本文・画像・図表など著作者本人が作成したもの） | **All Rights Reserved** © 2026 kip2 | [LICENSE](./LICENSE) |
-| スクリプト・設定（`bootstrap.sh`, `sync.sh`, `do-*.sh`, `overrides/` 等） | **MIT License** © 2026 kip2 | [LICENSE](./LICENSE) |
+| スクリプト・設定（`bootstrap.sh`, `overrides/` 等） | **MIT License** © 2026 kip2 | [LICENSE](./LICENSE) |
 | Quartz 由来コード（`quartz/` 配下、ビルド時に取得） | **MIT License** © Jacky Zhao and contributors | [LICENSE-Quartz.txt](./LICENSE-Quartz.txt) |
 | 第三者素材（スクショ・引用コード・埋め込み画像など） | 元の権利者に帰属（本サイトのライセンスは非適用） | — |
 
